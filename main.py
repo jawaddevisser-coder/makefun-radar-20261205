@@ -94,7 +94,10 @@ def platform_drift(games):
 
 def game_score(game):
     """log(projected 30-day visits / visits still needed to reach 100k)."""
-    daily = list(game["daily_visits"])
+    raw = game.get("daily_visits") or []
+    daily = [v for v in raw if isinstance(v, (int, float)) and v >= 0][:14]
+    if not daily:
+        return -30.0
     nonzero = [(i, v) for i, v in enumerate(daily) if v > 0]
     if not nonzero:
         return -30.0
@@ -134,7 +137,9 @@ def game_score(game):
 
 
 def rank_snapshot(snapshot):
-    games = snapshot["games"]
+    games = snapshot.get("games") if isinstance(snapshot, dict) else None
+    if not isinstance(games, list):
+        return []
     drift = platform_drift(games)
     if drift < DRIFT_NONE:
         return []
